@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Атлас XIV–XV вв. + Номенклатура (108 объектов)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; height: 100vh; overflow: hidden; background: #f4f6f8; color: #1e293b; }
+  #sidebar { width: 350px; background: #fff; border-right: 1px solid #cbd5e1; display: flex; flex-direction: column; z-index: 1000; flex-shrink: 0; }
+  #header { padding: 10px 12px; background: #0f172a; color: #fff; display: flex; flex-direction: column; gap: 6px; }
+  #header h1 { font-size: 14px; font-weight: 700; }
+  .seg-label { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+  .modes { display: flex; gap: 5px; }
+  .btn { border: none; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.15s; }
+  .btn-mode { flex: 1; background: #334155; color: #cbd5e1; font-size: 11.5px; }
+  .btn-mode.active { background: #3b82f6; color: #fff; }
+  .controls { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 7px; background: #f8fafc; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row label.lbl-inline { font-size: 12px; font-weight: 600; color: #334155; white-space: nowrap; }
+  select, input[type="text"] { width: 100%; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; background: #fff; }
+  #border-status { font-size: 11px; color: #64748b; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11.5px; align-items: center; }
+  .toggles label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  #quiz-box { display: none; padding: 10px 12px; background: #eff6ff; border-bottom: 2px solid #93c5fd; }
+  #quiz-target { font-size: 15px; font-weight: 700; color: #1e3a8a; margin: 5px 0; }
+  #quiz-stats { font-size: 12px; color: #475569; display: flex; justify-content: space-between; }
+  #quiz-feedback { font-size: 12px; margin-top: 5px; font-weight: 600; min-height: 18px; }
+  .quiz-actions { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; background: #e2e8f0; color: #1e293b; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn-sm:hover { background: #cbd5e1; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-warn { background: #f59e0b; color: #fff; }
+  .btn-warn:hover { background: #d97706; }
+  #list { flex: 1; overflow-y: auto; padding: 5px; }
+  .item { padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 7px; }
+  .item:hover { background: #f1f5f9; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .item-num { color: #64748b; font-size: 11px; min-width: 22px; }
+  .item-name { font-weight: 600; flex: 1; }
+  .item-name.req-fact { font-style: italic; color: #0f172a; }
+  .item-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #e2e8f0; color: #475569; }
+  #main-area { flex: 1; display: flex; height: 100%; min-width: 0; position: relative; }
+  #map { flex: 1; height: 100%; background: #d6e4f0; position: relative; min-width: 0; }
+  #atlas-wrap { flex: 1; height: 100%; display: flex; flex-direction: column; background: #e2e8f0; min-width: 0; position: relative; }
+  #atlas-bar { padding: 8px 10px; background: #1e293b; color: #fff; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .atlas-title { font-size: 12.5px; font-weight: 700; margin-right: auto; }
+  #atlas-status { font-size: 11px; color: #cbd5e1; width: 100%; }
+  #calib-banner { display: none; padding: 8px 12px; background: #fef3c7; border-bottom: 2px solid #f59e0b; color: #78350f; font-size: 12.5px; font-weight: 600; align-items: center; justify-content: space-between; gap: 8px; }
+  #atlas-map { flex: 1; width: 100%; background: #cbd5e1; }
+  #atlas-error { display: none; position: absolute; top: 95px; left: 20px; right: 20px; z-index: 1200; background: #fff; border: 2px solid #f59e0b; border-radius: 8px; padding: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); font-size: 13px; line-height: 1.45; }
+  .atlas-dot { border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.45); transition: transform 0.1s; }
+  #atlas-map.editing .atlas-dot { cursor: grab; box-shadow: 0 0 0 2px #f59e0b, 0 2px 5px rgba(0,0,0,0.5); }
+  .atlas-dot.flash-ok { background: #16a34a !important; transform: scale(1.45); }
+  .atlas-dot.flash-err { background: #dc2626 !important; transform: scale(1.45); }
+  .atlas-dot.flash-hint { background: #f59e0b !important; transform: scale(1.55); }
+  .lbl-tip { background: rgba(255,255,255,0.94); border: 1px solid #64748b; border-radius: 4px; padding: 1px 4px; font-size: 11px; font-weight: 600; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
+  .state-tip { background: rgba(15,23,42,0.88); border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; font-weight: 600; color: #fff; }
+  .popup-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+  .popup-meta { font-size: 11px; color: #64748b; margin-bottom: 6px; }
+  .popup-desc { font-size: 12.5px; line-height: 1.4; color: #334155; max-width: 280px; }
+  .legend { position: absolute; bottom: 14px; right: 14px; background: rgba(255,255,255,0.95); padding: 6px 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 999; font-size: 11px; display: flex; gap: 10px; pointer-events: none; }
+  .leg-item { display: flex; align-items: center; gap: 4px; }
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    #sidebar { width: 100%; height: 38vh; border-right: none; border-bottom: 1px solid #cbd5e1; }
+    #main-area { height: 62vh; flex-direction: column; }
+    .legend { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="header">
+    <h1>Карта XIII–XV вв. (108 объектов)</h1>
+    <div class="seg-label">Режим работы:</div>
+    <div class="modes">
+      <button class="btn btn-mode active" id="m-study" onclick="setMode('study')">Изучение</button>
+      <button class="btn btn-mode" id="m-quiz" onclick="setMode('quiz')">Режим теста</button>
+    </div>
+    <div class="seg-label">Какую карту показывать:</div>
+    <div class="modes">
+      <button class="btn btn-mode active" id="v-atlas" onclick="setView('atlas')">Атлас XIV–XV вв.</button>
+      <button class="btn btn-mode" id="v-vector" onclick="setView('vector')">Вектор 1200–1492</button>
+      <button class="btn btn-mode" id="v-split" onclick="setView('split')">Обе 50/50</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div id="vector-controls" style="display:none; flex-direction:column; gap:5px;">
+      <div class="row">
+        <label class="lbl-inline" for="year-select">Границы:</label>
+        <select id="year-select" onchange="loadBorders(this.value)">
+          <option value="1200">1200 год (начало XIII в.)</option>
+          <option value="1279">1279 год (после 4-го КП и монголов)</option>
+          <option value="1300" selected>1300 год (середина эпохи)</option>
+          <option value="1400">1400 год (Столетняя война, Авиньон)</option>
+          <option value="1492">1492 год (конец XV в.)</option>
+          <option value="none">Без границ (только рельеф)</option>
+        </select>
+      </div>
+      <div id="border-status">Загрузка исторических границ...</div>
+    </div>
+
+    <select id="reg-filter" onchange="applyFilters()">
+      <option value="all">Все регионы (108)</option>
+      <option value="fr">Франция, Бургундия, Фландрия</option>
+      <option value="hre">СРИ: Германия, Чехия, Австрия, Швейцария</option>
+      <option value="it">Италия и Центральное Средиземноморье</option>
+      <option value="ib">Пиренейский полуостров</option>
+      <option value="brit">Британия и Скандинавия</option>
+      <option value="balk">Балканы, Византия и Малая Азия</option>
+      <option value="east">Ближний Восток и Причерноморье</option>
+      <option value="riv">Только реки (11)</option>
+    </select>
+
+    <input type="text" id="search" placeholder="Поиск по названию или №..." oninput="applyFilters()">
+    <div class="toggles">
+      <label><input type="checkbox" id="chk-labels" onchange="toggleLabels()"> Подписи 108 точек</label>
+      <label><input type="checkbox" id="chk-facts-only" onchange="applyFilters()"> Только с фактами (54)</label>
+      <label id="lbl-basemap" style="display:none;"><input type="checkbox" id="chk-basemap" onchange="toggleBasemap()"> Совр. карта</label>
+    </div>
+  </div>
+
+  <div id="quiz-box">
+    <div id="quiz-stats">
+      <span id="q-progress">Вопрос 0 / 0</span>
+      <span id="q-score">Верно: 0 | Ошибок: 0</span>
+    </div>
+    <div id="quiz-target">Нажми «Начать»</div>
+    <div id="quiz-feedback"></div>
+    <div class="quiz-actions">
+      <button class="btn btn-sm btn-primary" onclick="startQuiz()">Начать заново</button>
+      <button class="btn btn-sm" onclick="showHint()">Подсказка</button>
+      <button class="btn btn-sm" onclick="revealTarget()">Показать где это</button>
+      <button class="btn btn-sm" onclick="nextQuestion()">Пропустить</button>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div id="main-area">
+  <div id="map" style="display:none;"></div>
+
+  <div id="atlas-wrap">
+    <div id="atlas-bar">
+      <span class="atlas-title">Советская карта: Европа в XIV–XV вв. (1400 г.)</span>
+      <button class="btn-sm" id="btn-edit-dots" onclick="toggleEditDots()">Двигать точки</button>
+      <button class="btn-sm btn-success" id="btn-save-file" onclick="downloadBakedHtml()">Скачать в файл (.html)</button>
+      <button class="btn-sm" id="btn-reset-dots" onclick="resetOverrides()" style="display:none;">Сброс правок</button>
+      <button class="btn-sm" id="btn-calib" onclick="startCalibration()">Калибровка (8 точек)</button>
+      <button class="btn-sm" id="btn-reset-calib" onclick="resetCalibration()" style="display:none;">Сброс сетки</button>
+      <a class="btn-sm" href="https://etomesto.com/map/base/99/europe-1400.jpg" target="_blank">Оригинал ↗</a>
+      <label class="btn-sm btn-primary" style="cursor:pointer;">
+        С ПК
+        <input type="file" id="atlas-file" accept="image/*" style="display:none" onchange="loadLocalAtlas(this)">
+      </label>
+      <div id="atlas-status">Загрузка карты 1400 года...</div>
+    </div>
+    <div id="calib-banner">
+      <span id="calib-prompt">Шаг 1/8: Кликни по городу...</span>
+      <button class="btn-sm" onclick="cancelCalibration()">Отмена</button>
+    </div>
+    <div id="atlas-error">
+      <strong>Сайт заблокировал прямой показ картинки (или нет интернета).</strong><br>
+      Решение: нажми <b>«Оригинал ↗»</b> выше, сохрани картинку (`Ctrl + S`) и нажми <b>«С ПК»</b>.
+    </div>
+    <div id="atlas-map"></div>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><span class="dot" style="background:#dc2626"></span> Города</div>
+    <div class="leg-item"><span class="dot" style="background:#7c3aed"></span> Государства</div>
+    <div class="leg-item"><span class="dot" style="background:#d97706"></span> Острова</div>
+    <div class="leg-item"><span class="dot" style="background:#0284c7"></span> Реки</div>
+  </div>
+</div>
+
+<script id="baked-state" type="application/json">{"anchors":null,"overrides":{"2":[98.8,707.5],"4":[224.3,661.6],"5":[157.9,715.3],"6":[181.8,494.8],"8":[116.7,712.1],"10":[463.5,415.1],"11":[316.8,363.5],"12":[366.5,212],"13":[484.9,365.9],"14":[464.6,294.4],"16":[395.9,262.8],"17":[378.7,437.3],"18":[332.5,380.4],"19":[420,343.8],"22":[184.8,522.8],"26":[438.9,412],"27":[417.4,357.4],"28":[577.6,249.5],"29":[245.5,127],"31":[125.5,716.6],"32":[458.6,287.6],"33":[347.8,295],"34":[274.8,448.6],"35":[366.5,304.6],"36":[301.1,417.3],"37":[76.5,710.1],"39":[465.6,279.6],"41":[323.1,684.2],"42":[451.2,334.9],"43":[494.7,267],"48":[333.9,188.8],"52":[434.8,290.3],"58":[494.1,389.8],"59":[459.6,392.6],"60":[427.1,345.1],"62":[415.6,214.9],"63":[245.3,393.1],"64":[232.1,613.3],"66":[412.3,377.5],"69":[366.6,138.4],"70":[494.3,249.3],"71":[412.5,259.8],"72":[195.7,373.4],"73":[426.1,270],"74":[305.4,349.3],"75":[416.4,418],"87":[495.3,406.4],"88":[443.3,261],"90":[265.2,687.6],"91":[402.8,333.4],"92":[319.1,681.3],"93":[371.2,366.6],"94":[296.7,138.4],"95":[257.4,755.1],"96":[427.1,325.6],"97":[410.8,288.5],"98":[406.5,246.5],"102":[694.9,278.1],"103":[322.4,368.7],"104":[304.5,360.8],"107":[572.5,261.4]}}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const ATLAS_URL = "https://etomesto.com/map/base/99/europe-1400.jpg";
+const COLORS = { city: '#dc2626', state: '#7c3aed', island: '#d97706', river: '#0284c7' };
+const TYPES_RU = { city: 'Город', state: 'Государство / область', island: 'Остров', river: 'Река' };
+const REGS_RU = {
+  fr: 'Франция и Нидерланды', hre: 'Священная Римская империя', it: 'Италия',
+  ib: 'Пиренеи', brit: 'Британия и Скандинавия', balk: 'Балканы и Малая Азия',
+  east: 'Ближний Восток и Причерноморье', riv: 'Река'
+};
+
+const ATLAS_PALETTE = ['#f4b99d','#b8d8be','#f7e3a1','#c7bce0','#a9cce3','#f5cba7','#d2e4a8','#f2b8c6','#b2dfdb','#e2cfa6'];
+const RU_STATES = {
+  "holy roman empire": "Священная Римская империя", "france": "Королевство Франция", "kingdom of france": "Королевство Франция",
+  "england": "Королевство Англия", "kingdom of england": "Королевство Англия", "scotland": "Королевство Шотландия",
+  "kingdom of scotland": "Королевство Шотландия", "ireland": "Ирландия", "wales": "Уэльс",
+  "castile": "Королевство Кастилия", "kingdom of castile": "Королевство Кастилия", "crown of castile": "Королевство Кастилия",
+  "león": "Королевство Леон", "aragon": "Королевство Арагон", "crown of aragon": "Королевство Арагон",
+  "portugal": "Королевство Португалия", "navarre": "Королевство Наварра", "granada": "Гранадский эмират",
+  "emirate of granada": "Гранадский эмират", "almohads": "Халифат Альмохадов", "almohad caliphate": "Халифат Альмохадов",
+  "marinid sultanate": "Султанат Маринидов", "marinids": "Султанат Маринидов", "hafsid dynasty": "Султанат Хафсидов",
+  "hafsids": "Султанат Хафсидов", "papal states": "Папская область", "venice": "Венецианская республика",
+  "republic of venice": "Венецианская республика", "genoa": "Генуэзская республика", "republic of genoa": "Генуэзская республика",
+  "sicily": "Королевство Сицилия", "kingdom of sicily": "Королевство Сицилия", "naples": "Неаполитанское королевство",
+  "kingdom of naples": "Неаполитанское королевство", "florence": "Флорентийская республика", "milan": "Миланское герцогство",
+  "savoy": "Савойя", "burgundy": "Бургундия", "duchy of burgundy": "Герцогство Бургундия",
+  "brittany": "Герцогство Бретань", "duchy of brittany": "Герцогство Бретань", "flanders": "Графство Фландрия",
+  "norway": "Норвегия", "sweden": "Швеция", "denmark": "Дания", "kalmar union": "Кальмарская уния",
+  "hungary": "Королевство Венгрия", "kingdom of hungary": "Королевство Венгрия", "poland": "Королевство Польша",
+  "kingdom of poland": "Королевство Польша", "lithuania": "Великое княжество Литовское",
+  "grand duchy of lithuania": "Великое княжество Литовское", "teutonic order": "Тевтонский орден",
+  "state of the teutonic order": "Государство Тевтонского ордена", "golden horde": "Золотая Орда",
+  "khanate of the golden horde": "Золотая Орда", "muscovy": "Московское княжество",
+  "grand duchy of muscovy": "Великое княжество Московское", "grand duchy of moscow": "Великое княжество Московское",
+  "novgorod": "Новгородская республика", "novgorod republic": "Новгородская республика",
+  "ryazan": "Рязанское княжество", "tver": "Тверское княжество", "smolensk": "Смоленское княжество",
+  "galicia-volhynia": "Галицко-Волынское княжество", "byzantine empire": "Византийская империя",
+  "empire of nicaea": "Никейская империя", "latin empire": "Латинская империя", "empire of trebizond": "Трапезундская империя",
+  "despotate of epirus": "Эпирский деспотат", "ottoman empire": "Османская империя", "ottoman beylik": "Османский бейлик",
+  "sultanate of rum": "Иконийский султанат", "bulgaria": "Болгарское царство", "serbia": "Сербия",
+  "wallachia": "Валахия", "moldavia": "Молдавия", "bosnia": "Босния", "mamluk sultanate": "Мамлюкский султанат",
+  "ayyubid sultanate": "Султанат Айюбидов", "ilkhanate": "Ильханат", "timurid empire": "Империя Тимуридов",
+  "chagatai khanate": "Чагатайский улус", "kingdom of jerusalem": "Иерусалимское королевство",
+  "principality of antioch": "Антиохийское княжество", "kingdom of cyprus": "Королевство Кипр",
+  "kingdom of georgia": "Грузинское царство", "crimean khanate": "Крымское ханство"
+};
+
+function translitEnToRu(text) {
+  let s = text.toLowerCase();
+  const rules = [
+    ['shch','щ'],['sch','щ'],['kh','х'],['zh','ж'],['ch','ч'],['sh','ш'],['th','т'],['ph','ф'],
+    ['gh','г'],['qu','кв'],['ck','к'],['ya','я'],['yu','ю'],['yo','ё'],['ye','е'],['oo','у'],
+    ['ee','и'],['ou','ау'],['au','ау'],['ai','ай'],['ay','ай'],['ey','ей'],['oy','ой'],
+    ['a','а'],['b','б'],['c','к'],['d','д'],['e','е'],['f','ф'],['g','г'],['h','х'],['i','и'],
+    ['j','дж'],['k','к'],['l','л'],['m','м'],['n','н'],['o','о'],['p','п'],['q','к'],['r','р'],
+    ['s','с'],['t','т'],['u','у'],['v','в'],['w','в'],['x','кс'],['y','и'],['z','з']
+  ];
+  for (const [en, ru] of rules) s = s.split(en).join(ru);
+  return s.replace(/(^|[\s\-])([а-яё])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+}
+
+function translateSingleName(raw) {
+  if (!raw) return '';
+  let clean = raw.replace(/\([^)]*\)/g, '').trim();
+  if (!clean || clean === '?' || clean.toLowerCase() === 'unclaimed' || clean.toLowerCase() === 'unknown') return '';
+  let key = clean.toLowerCase();
+  if (RU_STATES[key]) return RU_STATES[key];
+  if (key.startsWith('the ')) { clean = clean.slice(4).trim(); key = clean.toLowerCase(); if (RU_STATES[key]) return RU_STATES[key]; }
+  const prefixes = [
+    ['grand duchy of ','Великое княжество '],['kingdom of ','Королевство '],['principality of ','Княжество '],
+    ['duchy of ','Герцогство '],['county of ','Графство '],['republic of ','Республика '],['empire of ','Империя '],
+    ['khanate of ','Ханство '],['sultanate of ','Султанат '],['emirate of ','Эмират '],['beylik of ','Бейлик '],
+    ['despotate of ','Деспотат '],['crown of ','Корона ']
+  ];
+  for (const [pref, ruPref] of prefixes) {
+    if (key.startsWith(pref)) {
+      let rest = clean.slice(pref.length).trim();
+      if (rest.toLowerCase().startsWith('the ')) rest = rest.slice(4).trim();
+      return ruPref + (RU_STATES[rest.toLowerCase()] || translitEnToRu(rest));
+    }
+  }
+  return translitEnToRu(clean);
+}
+
+function translateState(props) {
+  if (!props) return '';
+  const raw = (props.NAME || props.name || '').trim();
+  const subj = (props.SUBJECTO || '').trim();
+  const ruMain = translateSingleName(raw);
+  if (!ruMain) return '';
+  if (subj && subj.toLowerCase() !== raw.toLowerCase()) {
+    const ruSubj = translateSingleName(subj);
+    if (ruSubj && ruSubj !== ruMain) return `${ruMain} (под властью: ${ruSubj})`;
+  }
+  return ruMain;
+}
+
+function hashColor(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return ATLAS_PALETTE[h % ATLAS_PALETTE.length];
+}
+
+const DATA = [
+  {id:1, n:"Авиньон", t:"city", r:"fr", req:true, c:[43.95,4.81], d:"С 1309 по 1377 гг. резиденция пап («Авиньонское пленение»). Папский дворец; до 1403 г. здесь находились антипапы."},
+  {id:2, n:"Аккра", t:"city", r:"east", req:true, c:[32.92,35.07], d:"Порт в Палестине. В 3-м крестовом походе стала столицей Иерусалимского королевства. Захвачена мусульманами в 1291 г."},
+  {id:3, n:"Альби", t:"city", r:"fr", req:true, c:[43.93,2.15], d:"Эпицентр борьбы с катарами (альбигойцами) в начале XIII в. Альбигойский крестовый поход (1209–1229)."},
+  {id:4, n:"Анкира", t:"city", r:"balk", req:true, c:[39.93,32.86], d:"Современная Анкара. В 1402 г. Тамерлан разгромил и пленил здесь османского султана Баязида I."},
+  {id:5, n:"Антиохийское княжество", t:"state", r:"east", req:true, c:[36.20,36.16], d:"Государство крестоносцев (осн. 1098). Уничтожено мамлюкским султаном Бейбарсом в 1268 г."},
+  {id:6, n:"Ахейское княжество", t:"state", r:"balk", req:true, c:[37.70,22.10], d:"Государство крестоносцев в Греции (Пелопоннес) после 4-го КП. К сер. XV в. поглощено Морейским деспотатом."},
+  {id:7, n:"Балеарские острова", t:"island", r:"ib", req:false, c:[39.60,2.90], d:"Майорка, Менорка, Ибица. В XIII в. отвоеваны Арагоном у мусульман; существовало вассальное королевство Майорка."},
+  {id:8, n:"Бейрут", t:"city", r:"east", req:false, c:[33.89,35.50], d:"Важный торговый порт крестоносцев в составе Иерусалимского королевства; пал под ударом мамлюков в 1291 г."},
+  {id:9, n:"Берген", t:"city", r:"brit", req:false, c:[60.39,5.32], d:"Крупнейший порт и торговый центр средневековой Норвегии, одна из главных заморских контор Ганзы."},
+  {id:10, n:"Берлин", t:"city", r:"hre", req:false, c:[52.52,13.40], d:"Возник в XIII в. на реке Шпрее, входил в Ганзейский союз, с XV в. резиденция бранденбургских Гогенцоллернов."},
+  {id:11, n:"Болонья", t:"city", r:"it", req:true, c:[44.49,11.34], d:"Старейший университет Европы (центр римского права). Коммуна и род Бентивольо; в XV в. вошла в Папскую область."},
+  {id:12, n:"Бордо", t:"city", r:"fr", req:false, c:[44.84,-0.58], d:"Крупный порт в устье Гаронны, центр Гаскони/Аквитании и главный опорный пункт Англии на юге Франции."},
+  {id:13, n:"Бремен", t:"city", r:"hre", req:false, c:[53.08,8.80], d:"Вольный город и архиепископство в СРИ, один из старейших участников Ганзейского союза."},
+  {id:14, n:"Брюгге", t:"city", r:"fr", req:false, c:[51.21,3.22], d:"Богатейший торговый и суконный центр Фландрии, крупнейшая западная фактория Ганзы в XIII–XV вв."},
+  {id:15, n:"Бувин", t:"city", r:"fr", req:true, c:[50.58,3.19], d:"Битва при Бувине (1214): Филипп II Август разгромил коалицию Англии, СРИ и Фландрии, укрепив королевскую власть."},
+  {id:16, n:"Бурж", t:"city", r:"fr", req:false, c:[47.08,2.39], d:"Столица дофина Карла VII в разгар Столетней войны; в 1438 г. здесь принята Буржская прагматическая санкция."},
+  {id:17, n:"Вена", t:"city", r:"hre", req:false, c:[48.21,16.37], d:"Столица Австрии. С конца XIII в. резиденция Габсбургов; в 1365 г. основан Венский университет."},
+  {id:18, n:"Венеция", t:"city", r:"it", req:true, c:[45.44,12.32], d:"Олигархическая морская республика во главе с дожем. Соперник Генуи; после 4-го КП (1204) создала колониальную империю."},
+  {id:19, n:"Вормс", t:"city", r:"hre", req:true, c:[49.63,8.36], d:"Вольный имперский город СРИ. Вормсский рейхстаг 1495 г. (реформы Максимилиана I)."},
+  {id:20, n:"Генуя", t:"city", r:"it", req:true, c:[44.41,8.93], d:"Морская республика, главный соперник Венеции, банкирский центр Европы. В XV в. под влиянием Милана и Франции."},
+  {id:21, n:"герц. Анжу", t:"state", r:"fr", req:true, c:[47.47,-0.56], d:"В XIII в. владение Плантагенетов (повод к Столетней войне). В XV в. — ветвь Валуа, претендовавшая на Неаполь."},
+  {id:22, n:"герц. Афинское", t:"state", r:"balk", req:true, c:[38.00,23.73], d:"Государство крестоносцев после 1204 г. Завоёвано Османской империей в 1456 г."},
+  {id:23, n:"герц. Бавария", t:"state", r:"hre", req:true, c:[48.60,12.10], d:"Управлялось династией Виттельсбахов, многократно делилось; Альбрехт IV принял «Правило единства»."},
+  {id:24, n:"герц. Бретань", t:"state", r:"fr", req:false, c:[48.20,-2.90], d:"Полунезависимое герцогство на северо-западе Франции; окончательно присоединено к короне в конце XV в."},
+  {id:25, n:"герц. Гасконь", t:"state", r:"fr", req:false, c:[43.85,-0.35], d:"Историческая область на юго-западе Франции (в союзе с Аквитанией), ядро владений английской короны на континенте."},
+  {id:26, n:"герц. Саксония", t:"state", r:"hre", req:true, c:[51.50,12.90], d:"Управлялось Асканиями, затем Веттинами (центр курфюршества — между Виттенбергом и Мейсеном). С 1423 г. титул курфюрста."},
+  {id:27, n:"герц. Франкония", t:"state", r:"hre", req:true, c:[49.78,10.00], d:"Распалось на владения епископов и князей, но оставалось центром ремёсел и торговли СРИ (Нюрнберг)."},
+  {id:28, n:"Глазго", t:"city", r:"brit", req:false, c:[55.86,-4.25], d:"Крупный город и епископский центр Шотландии; университет основан в 1451 г."},
+  {id:29, n:"Гранада", t:"city", r:"ib", req:true, c:[37.18,-3.60], d:"Последний мусульманский эмират на Пиренеях (дворец Альгамбра). Пал в 1492 г. под ударами Кастилии и Арагона."},
+  {id:30, n:"Граф. Прованс", t:"state", r:"fr", req:false, c:[43.80,6.00], d:"Владение Анжуйской династии на юго-востоке Франции; присоединён к королевству Франция в 1481 г."},
+  {id:31, n:"граф. Триполи", t:"state", r:"east", req:true, c:[34.43,35.84], d:"Государство крестоносцев на Ближнем Востоке. Разрушено мамлюкским султаном Килавуном в 1289 г."},
+  {id:32, n:"граф. Фландрия", t:"state", r:"fr", req:true, c:[51.00,3.70], d:"Богатый суконный регион (Гент, Брюгге, Ипр). Битва шпор при Куртре (1302), ключевой театр Столетней войны."},
+  {id:33, n:"Гренобль", t:"city", r:"fr", req:false, c:[45.19,5.72], d:"Центр области Дофине, перешедшей к французской короне в 1349 г. (титул «дофин» для наследника престола)."},
+  {id:34, n:"Дубровник", t:"city", r:"balk", req:false, c:[42.65,18.09], d:"Рагуза; богатая торговая город-республика в Далмации, торговый посредник между Балканами и Италией."},
+  {id:35, n:"Женева", t:"city", r:"hre", req:false, c:[46.20,6.14], d:"Важный епископский город и центр международных ярмарок XV в. на перекрёстке путей между Францией, Италией и СРИ."},
+  {id:36, n:"Задар", t:"city", r:"balk", req:true, c:[44.11,15.23], d:"Город-порт в Далмации. Разграблен крестоносцами в 1202 г. по требованию Венеции; арена борьбы Венеции и Венгрии."},
+  {id:37, n:"Иерусалим", t:"city", r:"east", req:true, c:[31.77,35.21], d:"Отвоёван мусульманами в 1187 г., но титул короля сохранялся; прибрежные анклавы существовали до 1291 г."},
+  {id:38, n:"Иконийский султанат", t:"state", r:"balk", req:true, c:[37.87,32.49], d:"Конийский султанат сельджуков (столица — Конья). После битвы при Кёсе-даге (1243) — вассал монголов; распад на бейлики."},
+  {id:39, n:"Кале", t:"city", r:"fr", req:true, c:[50.95,1.86], d:"Захвачен Эдуардом III в 1347 г. после долгой осады; оставался английским форпостом на континенте более 200 лет."},
+  {id:40, n:"Каталония", t:"state", r:"ib", req:false, c:[41.65,1.80], d:"Княжество в составе короны Арагона (центр — Барселона), база арагонской экспансии в Средиземноморье."},
+  {id:41, n:"Кафа", t:"city", r:"east", req:false, c:[45.03,35.38], d:"Современная Феодосия (Крым). Главная генуэзская торговая колония на Чёрном море; захвачена османами в 1475 г."},
+  {id:42, n:"Кёльн", t:"city", r:"hre", req:true, c:[50.94,6.96], d:"Вольный город СРИ, архиепископ-курфюрст, член Ганзы. Строительство собора начато в 1248 г."},
+  {id:43, n:"Кембридж", t:"city", r:"brit", req:true, c:[52.21,0.12], d:"В 1209 г. основан университет, второй по значимости научный центр Англии."},
+  {id:44, n:"кор. Арагон", t:"state", r:"ib", req:true, c:[40.80,-0.35], d:"Морская держава (Сицилия, Сардиния, Неаполь). Брак Фердинанда и Изабеллы (1469) положил начало объединению Испании."},
+  {id:45, n:"кор. Бургундия", t:"state", r:"fr", req:true, c:[45.50,4.90], d:"Королевство Бургундия (Арелат) в долине Роны (в составе СРИ), а также могущественное герцогство Бургундия севернее."},
+  {id:46, n:"кор. Кастилия", t:"state", r:"ib", req:true, c:[41.60,-4.00], d:"Лидер Реконкисты; объединилась с Леоном, при Изабелле I стала ядром единой Испании."},
+  {id:47, n:"кор. Леон", t:"state", r:"ib", req:false, c:[42.60,-5.57], d:"Христианское королевство на северо-западе Испании; в 1230 г. окончательно объединено с Кастилией."},
+  {id:48, n:"кор. Наварра", t:"state", r:"ib", req:false, c:[42.82,-1.64], d:"Пиренейское королевство (столица Памплона) на границе между Францией, Кастилией и Арагоном."},
+  {id:49, n:"кор. Обеих Сицилий", t:"state", r:"it", req:false, c:[40.20,15.50], d:"Южная Италия и о. Сицилия (в разное время единое или разделённое на Неаполь и Сицилию под властью Анжу и Арагона)."},
+  {id:50, n:"кор. Португалия", t:"state", r:"ib", req:false, c:[39.50,-8.20], d:"Завершила Реконкисту к сер. XIII в.; в XV в. первой начала океанские экспедиции (Генрих Мореплаватель)."},
+  {id:51, n:"кор. Фессалоникийское", t:"state", r:"balk", req:true, c:[40.64,22.94], d:"Государство крестоносцев (1204–1224); завоёвано Эпирским деспотатом."},
+  {id:52, n:"Лан", t:"city", r:"fr", req:true, c:[49.56,3.62], d:"Важный церковный центр Франции (готический Ланский собор), оккупирован в Столетнюю войну."},
+  {id:53, n:"Лангедок", t:"state", r:"fr", req:false, c:[43.45,3.30], d:"Область на юге Франции (Тулуза, Каркассон, Монпелье), центр движения катаров; присоединён к домену в XIII в."},
+  {id:54, n:"Ландграф. Тюрингия", t:"state", r:"hre", req:false, c:[50.98,11.03], d:"Влиятельное княжество в центре Германии (Эрфурт, замок Вартбург), с XIII в. перешло к династии Веттинов."},
+  {id:55, n:"Латинская империя", t:"state", r:"balk", req:true, c:[41.01,28.97], d:"Создана крестоносцами после взятия Константинополя в 1204 г. В 1261 г. отвоёвана никейцами."},
+  {id:56, n:"Ливерпуль", t:"city", r:"brit", req:false, c:[53.41,-2.99], d:"Порт на северо-западе Англии (получил городскую хартию от Иоанна Безземельного в 1207 г.)."},
+  {id:57, n:"Лондон", t:"city", r:"brit", req:true, c:[51.51,-0.13], d:"Столица и финансовое сердце Англии, место заседаний формировавшегося парламента."},
+  {id:58, n:"Любек", t:"city", r:"hre", req:true, c:[53.87,10.69], d:"«Корона» и столица Ганзейского союза. Любекское право, центр торговли с Балтикой и Русью."},
+  {id:59, n:"Магдебург", t:"city", r:"hre", req:true, c:[52.13,11.63], d:"Магдебургское право (образец для городов Восточной Европы), архиепископство, член Ганзы."},
+  {id:60, n:"Майнц", t:"city", r:"hre", req:true, c:[50.00,8.25], d:"Резиденция архиепископа-курфюрста. В сер. XV в. Иоганн Гутенберг изобрёл здесь книгопечатание."},
+  {id:61, n:"Мюнхен", t:"city", r:"hre", req:false, c:[48.14,11.58], d:"Главная резиденция герцогов Баварии (Виттельсбахов), крупный центр торговли солью."},
+  {id:62, n:"Нант", t:"city", r:"fr", req:false, c:[47.22,-1.55], d:"Крупный порт в устье Луары и резиденция герцогов Бретани."},
+  {id:63, n:"Неаполь", t:"city", r:"it", req:false, c:[40.85,14.27], d:"Столица Неаполитанского королевства (Анжуйская династия, с 1442 г. — Арагонская)."},
+  {id:64, n:"Никейская империя", t:"state", r:"balk", req:true, c:[40.43,29.72], d:"Мощнейший греческий осколок Византии после 1204 г. В 1261 г. Михаил VIII Палеолог отвоевал Константинополь."},
+  {id:65, n:"Нормандия", t:"state", r:"fr", req:true, c:[49.10,-0.20], d:"Отвоёвана Филиппом II в 1204 г. Оккупирована Англией в 1419–1450 гг., затем окончательно вернулась Франции."},
+  {id:66, n:"Нюрнберг", t:"city", r:"hre", req:true, c:[49.45,11.08], d:"Имперский город СРИ. Здесь в 1356 г. принята «Золотая булла» Карла IV и проводились рейхстаги."},
+  {id:67, n:"о. Кипр", t:"island", r:"east", req:true, c:[35.10,33.30], d:"Королевство Кипр (династия Лузиньянов), главный форпост крестоносцев и торговли после падения Акры (1291)."},
+  {id:68, n:"о. Корсика", t:"island", r:"it", req:false, c:[42.15,9.08], d:"Средиземноморский остров; объект борьбы Пизы, Генуи и Арагона (с конца XIII в. под контролем Генуи)."},
+  {id:69, n:"Овьедо", t:"city", r:"ib", req:false, c:[43.36,-5.85], d:"Главный город Астурии на севере Испании, крупный религиозный и паломнический центр."},
+  {id:70, n:"Оксфорд", t:"city", r:"brit", req:true, c:[51.75,-1.26], d:"Ведущий научный и богословский центр Англии (Роджер Бэкон, Джон Уиклиф)."},
+  {id:71, n:"Орлеан", t:"city", r:"fr", req:true, c:[47.90,1.90], d:"Стратегический город на Луаре. Освобождён Жанной д’Арк в мае 1429 г. — перелом в Столетней войне."},
+  {id:72, n:"Палермо", t:"city", r:"it", req:false, c:[38.12,13.36], d:"Столица Сицилии. Центр восстания «Сицилийская вечерня» (1282) против власти Карла Анжуйского."},
+  {id:73, n:"Париж", t:"city", r:"fr", req:true, c:[48.86,2.35], d:"Столица Франции, Сорбонна. Укреплён при Филиппе II Августе, отвоёван Карлом VII после английской оккупации."},
+  {id:74, n:"Пиза", t:"city", r:"it", req:false, c:[43.72,10.40], d:"Морская республика; после поражения от Генуи при Мелории (1284) ослабла и в 1406 г. была завоёвана Флоренцией."},
+  {id:75, n:"Прага", t:"city", r:"hre", req:true, c:[50.08,14.44], d:"При Карле IV (XIV в.) столица СРИ (Карлов университет и мост). В XV в. центр гуситского движения."},
+  {id:76, n:"Р. Висла", t:"river", r:"riv", req:false, line:[[49.6,19.0],[50.06,19.94],[51.4,21.8],[52.23,21.01],[53.01,18.60],[54.35,18.95]], d:"Главная речная артерия Польши (Краков, Варшава, Гданьск), важнейший путь вывоза зерна и леса в Балтику."},
+  {id:77, n:"Р. Гаронна", t:"river", r:"riv", req:false, line:[[42.7,0.8],[43.60,1.44],[44.20,0.62],[44.84,-0.58],[45.55,-1.05]], d:"Река на юго-западе Франции (Тулуза — Бордо), ось Гаскони и Аквитании."},
+  {id:78, n:"Р. Гвадалквивир", t:"river", r:"riv", req:false, line:[[38.0,-2.9],[37.88,-4.78],[37.39,-5.99],[36.79,-6.36]], d:"Главная река Андалусии (Кордова — Севилья), отвоёванной Кастилией в XIII веке."},
+  {id:79, n:"Р. Дунай", t:"river", r:"riv", req:false, line:[[48.0,8.5],[48.40,10.0],[49.02,12.10],[48.57,13.43],[48.21,16.37],[47.50,19.04],[45.80,18.90],[44.82,20.46],[44.65,22.5],[43.85,25.96],[44.34,28.03],[45.30,28.00],[45.18,29.66]], d:"Важнейшая артерия Центральной и Юго-Восточной Европы (Ульм — Вена — Будапешт — Белград — Чёрное море)."},
+  {id:80, n:"Р. Кызыл-Ирм (Кызыл-Ирмак)", t:"river", r:"riv", req:false, line:[[39.80,38.30],[39.75,37.02],[38.73,35.48],[39.30,33.50],[39.84,33.51],[40.97,34.80],[41.73,35.96]], d:"Крупнейшая река внутри Малой Азии (Анатолии), делающая широкую дугу и впадающая в Чёрное море."},
+  {id:81, n:"Р. Одер", t:"river", r:"riv", req:false, line:[[49.62,17.52],[49.83,18.28],[50.67,17.92],[51.11,17.04],[52.35,14.55],[53.43,14.55],[53.91,14.28]], d:"Восточная река СРИ / Силезии и Померании (Вроцлав — Щецин), впадает в Балтийское море."},
+  {id:82, n:"Р. Рейн", t:"river", r:"riv", req:false, line:[[46.63,8.67],[46.85,9.53],[47.65,9.40],[47.56,7.59],[48.57,7.75],[50.00,8.27],[50.36,7.60],[50.94,6.96],[51.85,5.86],[51.92,4.48],[51.98,4.10]], d:"Главная торговая ось Германии (Базель — Страсбург — Майнц — Кёльн — Северное море)."},
+  {id:83, n:"Р. Рона", t:"river", r:"riv", req:false, line:[[46.57,8.38],[46.40,6.90],[46.20,6.14],[45.76,4.83],[43.95,4.81],[43.35,4.85]], d:"Путь из Альп через Женеву, Лион и Авиньон в Средиземное море; граница Франции и Арелата."},
+  {id:84, n:"Р. Сена", t:"river", r:"riv", req:false, line:[[47.5,4.7],[48.30,4.08],[48.86,2.35],[49.44,1.10],[49.49,0.11]], d:"Главная река Северной Франции (Труа — Париж — Руан — Ла-Манш)."},
+  {id:85, n:"Р. Тахо", t:"river", r:"riv", req:false, line:[[40.32,-1.69],[39.86,-4.02],[39.72,-6.89],[39.23,-8.68],[38.70,-9.14]], d:"Крупнейшая река Пиренейского полуострова (Толедо — Лиссабон)."},
+  {id:86, n:"Р. Эльба", t:"river", r:"riv", req:false, line:[[50.77,15.54],[50.04,15.78],[50.53,14.13],[51.05,13.74],[51.86,12.64],[52.13,11.63],[53.55,9.99],[53.87,8.70]], d:"Крупная река Чехии и Германии (Дрезден — Магдебург — Гамбург — Северное море)."},
+  {id:87, n:"Росток", t:"city", r:"hre", req:true, c:[54.09,12.10], d:"Крупный ганзейский порт на Балтике (торговля пивом и сельдью). В 1419 г. основан университет."},
+  {id:88, n:"Руан", t:"city", r:"fr", req:true, c:[49.44,1.10], d:"Столица Нормандии. В 1431 г. здесь судили и сожгли Жанну д’Арк."},
+  {id:89, n:"Сарагоса", t:"city", r:"ib", req:false, c:[41.65,-0.89], d:"Столица королевства Арагон на реке Эбро."},
+  {id:90, n:"Синоп", t:"city", r:"balk", req:false, c:[42.02,35.15], d:"Важнейший порт на северном побережье Малой Азии (Чёрное море), захвачен османами в XV в."},
+  {id:91, n:"Страсбург", t:"city", r:"hre", req:true, c:[48.57,7.75], d:"Вольный имперский город СРИ и крупный торговый центр на Рейне; знаменитый собор."},
+  {id:92, n:"Сугдея", t:"city", r:"east", req:false, c:[44.85,34.97], d:"Средневековое название Судака (Крым). Крупная торговая крепость (Византия, Венеция, Генуя)."},
+  {id:93, n:"Тироль", t:"state", r:"hre", req:false, c:[47.27,11.40], d:"Стратегическое альпийское графство (Инсбрук, перевалы в Италию), с XIV в. под властью Габсбургов."},
+  {id:94, n:"Толедо", t:"city", r:"ib", req:false, c:[39.86,-4.02], d:"Духовная столица Кастилии на реке Тахо, крупнейший центр науки и переводов арабских текстов."},
+  {id:95, n:"Трапезунд", t:"city", r:"balk", req:true, c:[41.00,39.72], d:"Столица Трапезундской империи (1204–1461) — последнего греческого государства, павшего под ударом османов."},
+  {id:96, n:"Трир", t:"city", r:"hre", req:true, c:[49.75,6.64], d:"Один из древнейших городов Германии, резиденция влиятельного архиепископа-курфюрста."},
+  {id:97, n:"Труа", t:"city", r:"fr", req:false, c:[48.30,4.08], d:"Центр ярмарок Шампани. В 1420 г. здесь подписан договор о передаче французской короны Генриху V."},
+  {id:98, n:"Тур", t:"city", r:"fr", req:false, c:[47.39,0.69], d:"Крупный город на Луаре; в XV в. любимая резиденция французских королей (Людовик XI), центр шёлкоткачества."},
+  {id:99, n:"Турин", t:"city", r:"it", req:false, c:[45.07,7.69], d:"Главный город Пьемонта, с XV в. укреплялся как центр владений Савойской династии."},
+  {id:100, n:"Упсала", t:"city", r:"brit", req:false, c:[59.86,17.64], d:"Религиозный центр Швеции (архиепископство); в 1477 г. основан старейший университет Скандинавии."},
+  {id:101, n:"Уэльс", t:"state", r:"brit", req:true, c:[52.30,-3.70], d:"Завоёван Эдуардом I в конце XIII в. Длинный лук; восстание Оуэйна Глиндура; титул Принца Уэльского."},
+  {id:102, n:"Фарерские острова", t:"island", r:"brit", req:false, c:[62.00,-6.80], d:"Архипелаг в Северной Атлантике; владение Норвегии, с 1380 г. в составе унии с Данией."},
+  {id:103, n:"Феррара", t:"city", r:"it", req:true, c:[44.84,11.62], d:"Правление рода д’Эсте, центр Ренессанса. В 1438–1439 гг. здесь проходил Ферраро-Флорентийский собор."},
+  {id:104, n:"Флоренция", t:"city", r:"it", req:true, c:[43.77,11.26], d:"Могущественная республика, банки (флорин), Медичи, колыбель Возрождения, собор 1439–1442 гг."},
+  {id:105, n:"Шотландия", t:"state", r:"brit", req:true, c:[56.80,-4.20], d:"Войны за независимость (Баннокберн 1314, договор 1328). С 1371 г. у власти династия Стюартов."},
+  {id:106, n:"Штауфен", t:"city", r:"hre", req:true, c:[48.74,9.72], d:"Родовой замок и место происхождения династии Гогенштауфенов в Швабии. Смерть Фридриха II (1250) и казнь Конрадина (1268) — начало междуцарствия."},
+  {id:107, n:"Эдинбург", t:"city", r:"brit", req:false, c:[55.95,-3.19], d:"Королевская столица Шотландии (окончательно закрепила этот статус в XV в. при Стюартах)."},
+  {id:108, n:"Эпирский деспотат", t:"state", r:"balk", req:true, c:[39.40,20.90], d:"Греческое государство после 1204 г., соперник Никеи. Завоёвано Османской империей в XV в."}
+];
+
+const DEFAULT_ANCHORS = [
+  { c: [38.72, -9.14], x: 63.1,  y: 309.0 },
+  { c: [55.95, -3.19], x: 261.3, y: 573.5 },
+  { c: [59.86, 17.64], x: 480.7, y: 595.3 },
+  { c: [48.86,  2.35], x: 270.3, y: 427.2 },
+  { c: [50.08, 14.44], x: 417.9, y: 416.6 },
+  { c: [38.12, 13.36], x: 373.3, y: 196.2 },
+  { c: [45.03, 35.38], x: 684.0, y: 323.3 },
+  { c: [35.10, 33.30], x: 673.3, y: 133.5 }
+];
+
+const CALIB_POINTS = [
+  { name: "Лиссабон (запад Португалии, устье р. Тахо)", c: [38.72, -9.14] },
+  { name: "Эдинбург (Шотландия, вост. берег)", c: [55.95, -3.19] },
+  { name: "Упсала (восток Швеции, чуть севернее Стокгольма)", c: [59.86, 17.64] },
+  { name: "Париж (север Франции, на Сене)", c: [48.86, 2.35] },
+  { name: "Прага (в центре Чехии)", c: [50.08, 14.44] },
+  { name: "Палермо (северо-запад о. Сицилия)", c: [38.12, 13.36] },
+  { name: "Кафа (юго-восточный берег Крыма)", c: [45.03, 35.38] },
+  { name: "о. Кипр (центр острова)", c: [35.10, 33.30] }
+];
+
+const CALIB_KEY = 'atlas_calib_1400_v4';
+const OVERRIDE_KEY = 'atlas_overrides_1400_v1';
+
+let PRISTINE_HTML = '';
+let map, atlasMap, tileHistoricalTerrain, tileModern, borderRenderer;
+let borderLayer = null;
+const geoCache = {};
+let atlasOverlay = null;
+let atlasImgDims = { w: 1000, h: 876.4 };
+let DEFAULT_COEFFS = null;
+let userCalibData = null;
+let customOverrides = {};
+let calibrating = false, calibClicks = [], calibMarkers = [], editMode = false;
+let mode = 'study', currentView = 'atlas';
+let layers = {}, atlasLayers = {}, visibleIds = new Set();
+let quizQueue = [], currentTarget = null, correctCount = 0, wrongCount = 0, attemptsOnCurrent = 0;
+let vectorInitialized = false, atlasInitialized = false;
+
+function solveLinear6(A, b) {
+  const n = 6;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n; col++) {
+    let maxRow = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+    [M[col], M[maxRow]] = [M[maxRow], M[col]];
+    if (Math.abs(M[col][col]) < 1e-9) return null;
+    for (let r = col + 1; r < n; r++) {
+      const f = M[r][col] / M[col][col];
+      for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = M[i][n];
+    for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+
+function fitLeastSquares6(anchors) {
+  const ATA = Array.from({length: 6}, () => new Array(6).fill(0));
+  const ATbx = new Array(6).fill(0), ATby = new Array(6).fill(0);
+  anchors.forEach(pt => {
+    const [lat, lng] = pt.c;
+    const u = (lng - 12) / 20, v = (lat - 46) / 10;
+    const row = [1, u, v, u*u, u*v, v*v];
+    for (let j = 0; j < 6; j++) {
+      ATbx[j] += row[j] * pt.x;
+      ATby[j] += row[j] * pt.y;
+      for (let k = 0; k < 6; k++) ATA[j][k] += row[j] * row[k];
+    }
+  });
+  const cx = solveLinear6(ATA, ATbx);
+  const cy = solveLinear6(ATA, ATby);
+  return (cx && cy) ? { cx, cy } : null;
+}
+
+function latLngToAtlas(c) {
+  const coeffs = (userCalibData && userCalibData.coeffs) ? userCalibData.coeffs : DEFAULT_COEFFS;
+  const lat = c[0], lng = c[1];
+  const u = (lng - 12) / 20, v = (lat - 46) / 10;
+  const { cx, cy } = coeffs;
+  const x = cx[0] + cx[1]*u + cx[2]*v + cx[3]*u*u + cx[4]*u*v + cx[5]*v*v;
+  const y = cy[0] + cy[1]*u + cy[2]*v + cy[3]*u*u + cy[4]*u*v + cy[5]*v*v;
+  return [y, x];
+}
+
+function getAtlasPoint(item) {
+  return customOverrides[item.id] ? customOverrides[item.id] : latLngToAtlas(item.c);
+}
+
+function downloadBakedHtml() {
+  const payload = {
+    anchors: userCalibData ? userCalibData.anchors : null,
+    overrides: customOverrides
+  };
+  const bakedTag = '<script id="baked-state" type="application/json">' + JSON.stringify(payload) + '<' + '/script>';
+  const rx = new RegExp('<script id="baked-state"[^>]*>[\\s\\S]*?<\\/script>');
+  const outHtml = PRISTINE_HTML.replace(rx, bakedTag);
+  const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'karta_gotovaya.html';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+async function loadBorders(year) {
+  const statusEl = document.getElementById('border-status');
+  if (borderLayer) { map.removeLayer(borderLayer); borderLayer = null; }
+  if (year === 'none') { statusEl.textContent = 'Показан только физический рельеф'; return; }
+  statusEl.textContent = `Загрузка границ ${year} г...`;
+  try {
+    if (!geoCache[year]) {
+      const res = await fetch(`https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_${year}.geojson`);
+      if (!res.ok) throw new Error();
+      geoCache[year] = await res.json();
+    }
+    borderLayer = L.geoJSON(geoCache[year], {
+      pane: 'bordersPane', renderer: borderRenderer,
+      style: (f) => {
+        const key = (f.properties.SUBJECTO || f.properties.NAME || 'x');
+        return { fillColor: hashColor(key), fillOpacity: 0.45, color: '#334155', weight: 1.2, dashArray: f.properties.BORDERPRECISION === 1 ? '4 4' : null };
+      }
+    }).addTo(map);
+    updateBorderTooltips();
+    statusEl.textContent = `Исторические границы: ${year} год`;
+  } catch { statusEl.textContent = 'Не удалось загрузить границы (проверь интернет)'; }
+}
+
+function updateBorderTooltips() {
+  if (!borderLayer) return;
+  borderLayer.eachLayer(l => {
+    l.unbindTooltip();
+    if (mode !== 'quiz') {
+      const nm = translateState(l.feature.properties);
+      if (nm) l.bindTooltip(nm, { sticky: true, className: 'state-tip' });
+    }
+  });
+}
+
+function toggleEditDots() {
+  if (mode === 'quiz') return;
+  editMode = !editMode;
+  document.getElementById('btn-edit-dots').classList.toggle('btn-warn', editMode);
+  document.getElementById('atlas-map').classList.toggle('editing', editMode);
+  DATA.forEach(item => {
+    if (item.t !== 'river' && atlasLayers[item.id]) {
+      if (editMode) atlasLayers[item.id].dragging.enable();
+      else atlasLayers[item.id].dragging.disable();
+    }
+  });
+  updateAtlasStatus();
+}
+
+function resetOverrides() {
+  customOverrides = {};
+  try { localStorage.removeItem(OVERRIDE_KEY); } catch {}
+  refreshAtlasCoords();
+  updateAtlasStatus();
+}
+
+function startCalibration() {
+  if (!atlasOverlay) { alert('Сначала дождись загрузки карты.'); return; }
+  if (editMode) toggleEditDots();
+  calibrating = true; calibClicks = [];
+  calibMarkers.forEach(m => atlasMap.removeLayer(m)); calibMarkers = [];
+  atlasMap.closePopup();
+  document.getElementById('calib-banner').style.display = 'flex';
+  updateCalibPrompt();
+}
+
+function cancelCalibration() {
+  calibrating = false;
+  calibMarkers.forEach(m => atlasMap.removeLayer(m)); calibMarkers = [];
+  document.getElementById('calib-banner').style.display = 'none';
+}
+
+function updateCalibPrompt() {
+  const idx = calibClicks.length;
+  document.getElementById('calib-prompt').textContent = `Шаг ${idx + 1}/8: Кликни на карте по точке «${CALIB_POINTS[idx].name}»`;
+}
+
+function finishCalibration() {
+  const anchors = CALIB_POINTS.map((pt, i) => ({ c: pt.c, x: Math.round(calibClicks[i].x * 10)/10, y: Math.round(calibClicks[i].y * 10)/10 }));
+  const fitted = fitLeastSquares6(anchors);
+  cancelCalibration();
+  if (!fitted) { alert('Точки совпали слишком близко, попробуй ещё раз.'); return; }
+  userCalibData = { anchors, coeffs: fitted };
+  try { localStorage.setItem(CALIB_KEY, JSON.stringify(userCalibData)); } catch {}
+  refreshAtlasCoords();
+  updateAtlasStatus();
+}
+
+function resetCalibration() {
+  userCalibData = null;
+  try { localStorage.removeItem(CALIB_KEY); } catch {}
+  refreshAtlasCoords();
+  updateAtlasStatus();
+}
+
+function updateAtlasStatus() {
+  const btnR = document.getElementById('btn-reset-calib');
+  const btnRDots = document.getElementById('btn-reset-dots');
+  const st = document.getElementById('atlas-status');
+  const cntOv = Object.keys(customOverrides).length;
+  btnR.style.display = userCalibData ? 'inline-flex' : 'none';
+  btnRDots.style.display = cntOv > 0 ? 'inline-flex' : 'none';
+  if (editMode) {
+    st.textContent = 'РЕЖИМ ПРАВКИ: перетаскивай точки на кружочки, потом нажми «Скачать в файл (.html)».';
+  } else {
+    st.textContent = `Советский атлас 1400 г.${cntOv ? ` (правок точек: ${cntOv})` : ''} — приближай колёсиком мыши.`;
+  }
+}
+
+function showAtlasImageSrc(src, labelText) {
+  const statusEl = document.getElementById('atlas-status');
+  const errEl = document.getElementById('atlas-error');
+  errEl.style.display = 'none';
+  statusEl.textContent = `Загрузка: ${labelText}...`;
+  const img = new Image();
+  img.onload = () => {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const scale = 1000 / w;
+    atlasImgDims = { w: 1000, h: h * scale };
+    const bounds = [[0, 0], [atlasImgDims.h, atlasImgDims.w]];
+    if (atlasOverlay) atlasMap.removeLayer(atlasOverlay);
+    atlasOverlay = L.imageOverlay(src, bounds).addTo(atlasMap);
+    atlasOverlay.bringToBack();
+    atlasMap.setMaxBounds([[-200, -200], [atlasImgDims.h + 200, atlasImgDims.w + 200]]);
+    atlasMap.invalidateSize();
+    atlasMap.fitBounds(bounds);
+    refreshAtlasCoords();
+    updateAtlasStatus();
+  };
+  img.onerror = () => {
+    statusEl.textContent = `Не удалось загрузить напрямую: ${labelText}`;
+    errEl.style.display = 'block';
+  };
+  img.src = src;
+}
+
+function loadLocalAtlas(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  showAtlasImageSrc(URL.createObjectURL(file), `Локальный файл: ${file.name}`);
+}
+
+function makePopupHtml(item) {
+  if (item.req) {
+    return `<div class="popup-title">${item.id}. ${item.n}</div>
+      <div class="popup-meta">${TYPES_RU[item.t]} • ${REGS_RU[item.r]} • <b>нужны факты</b></div>
+      <div class="popup-desc">${item.d}</div>`;
+  }
+  return `<div class="popup-title">${item.id}. ${item.n}</div>
+    <div class="popup-meta">${TYPES_RU[item.t]} • ${REGS_RU[item.r]} • только на карте</div>
+    <div class="popup-desc">
+      <button class="btn-sm" onclick="this.nextElementSibling.style.display='block';this.style.display='none';">Показать доп. справку</button>
+      <div style="display:none;margin-top:4px;color:#475569;">${item.d}</div>
+    </div>`;
+}
+
+function initLayers() {
+  DATA.forEach(item => {
+    let layer;
+    if (item.t === 'river') {
+      layer = L.polyline(item.line, { color: COLORS.river, weight: 5, opacity: 0.88 });
+      layer.on('mouseover', () => layer.setStyle({ weight: 7, opacity: 1 }));
+      layer.on('mouseout', () => layer.setStyle({ weight: 5, opacity: 0.88 }));
+    } else {
+      const r = item.t === 'state' ? 8 : 6;
+      layer = L.circleMarker(item.c, { radius: r, fillColor: COLORS[item.t], color: '#fff', weight: 1.5, fillOpacity: 0.95 });
+    }
+    layer.bindPopup(makePopupHtml(item));
+    layer.bindTooltip(`${item.id}. ${item.n}`, { direction: 'top', className: 'lbl-tip', offset: [0, -6] });
+    layer.on('click', (e) => {
+      if (mode === 'quiz') { L.DomEvent.stopPropagation(e); layer.closePopup(); handleQuizClick(item); }
+    });
+    layers[item.id] = layer;
+
+    let al;
+    if (item.t === 'river') {
+      al = L.polyline(item.line.map(latLngToAtlas), { color: COLORS.river, weight: 4, opacity: 0.88 });
+      al.on('mouseover', () => al.setStyle({ weight: 7, opacity: 1 }));
+      al.on('mouseout', () => al.setStyle({ weight: 4, opacity: 0.88 }));
+    } else {
+      const sz = item.t === 'state' ? 13 : 10;
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="atlas-dot" id="adot-${item.id}" style="width:${sz}px;height:${sz}px;background:${COLORS[item.t]};"></div>`,
+        iconSize: [sz, sz],
+        iconAnchor: [sz / 2, sz / 2]
+      });
+      al = L.marker(getAtlasPoint(item), { icon, draggable: false });
+      al.on('dragend', () => {
+        const ll = al.getLatLng();
+        customOverrides[item.id] = [Math.round(ll.lat * 10)/10, Math.round(ll.lng * 10)/10];
+        try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(customOverrides)); } catch {}
+        updateAtlasStatus();
+      });
+    }
+    al.bindPopup(makePopupHtml(item));
+    al.bindTooltip(`${item.id}. ${item.n}`, { direction: 'top', className: 'lbl-tip', offset: [0, -6] });
+    al.on('click', (e) => {
+      if (calibrating) return;
+      if (editMode) { al.closePopup(); return; }
+      if (mode === 'quiz') { L.DomEvent.stopPropagation(e); al.closePopup(); handleQuizClick(item); }
+    });
+    atlasLayers[item.id] = al;
+  });
+}
+
+function refreshAtlasCoords() {
+  DATA.forEach(item => {
+    const l = atlasLayers[item.id];
+    if (!l) return;
+    if (item.t === 'river') l.setLatLngs(item.line.map(latLngToAtlas));
+    else l.setLatLng(getAtlasPoint(item));
+  });
+}
+
+function getFiltered() {
+  const reg = document.getElementById('reg-filter').value;
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const factsOnly = document.getElementById('chk-facts-only').checked;
+  return DATA.filter(item => {
+    const okReg = reg === 'all' || item.r === reg;
+    const okQ = !q || item.n.toLowerCase().includes(q) || String(item.id) === q;
+    const okFact = !factsOnly || item.req;
+    return okReg && okQ && okFact;
+  });
+}
+
+function applyFilters() {
+  const items = getFiltered();
+  visibleIds = new Set(items.map(i => i.id));
+  DATA.forEach(item => {
+    const show = visibleIds.has(item.id);
+    if (show) {
+      if (!map.hasLayer(layers[item.id])) layers[item.id].addTo(map);
+      if (!atlasMap.hasLayer(atlasLayers[item.id])) {
+        atlasLayers[item.id].addTo(atlasMap);
+        if (editMode && item.t !== 'river') atlasLayers[item.id].dragging.enable();
+      }
+    } else {
+      if (map.hasLayer(layers[item.id])) map.removeLayer(layers[item.id]);
+      if (atlasMap.hasLayer(atlasLayers[item.id])) atlasMap.removeLayer(atlasLayers[item.id]);
+    }
+  });
+  renderList(items);
+  toggleLabels();
+  if (mode === 'quiz') startQuiz();
+}
+
+function renderList(items) {
+  const listEl = document.getElementById('list');
+  if (mode === 'quiz') {
+    listEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#64748b;">Список скрыт во время теста. Нажимай на точки и реки прямо на карте!</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(item => `
+    <div class="item" onclick="focusItem(${item.id})">
+      <span class="dot" style="background:${COLORS[item.t]}"></span>
+      <span class="item-num">${item.id}.</span>
+      <span class="item-name ${item.req ? 'req-fact' : ''}">${item.n}</span>
+      <span class="item-tag">${TYPES_RU[item.t]}</span>
+    </div>`).join('');
+}
+
+function focusItem(id) {
+  const item = DATA.find(x => x.id === id);
+  if (currentView !== 'atlas') {
+    const l = layers[id];
+    if (item.t === 'river') map.fitBounds(l.getBounds(), { padding: [40, 40], maxZoom: 6 });
+    else map.setView(item.c, 6);
+    l.openPopup();
+  }
+  if (currentView !== 'vector') {
+    const al = atlasLayers[id];
+    if (item.t === 'river') atlasMap.fitBounds(al.getBounds(), { padding: [40, 40], maxZoom: 2 });
+    else atlasMap.setView(getAtlasPoint(item), Math.max(atlasMap.getZoom(), 1));
+    al.openPopup();
+  }
+}
+
+function toggleLabels() {
+  const show = document.getElementById('chk-labels').checked && mode !== 'quiz';
+  DATA.forEach(item => {
+    [layers[item.id], atlasLayers[item.id]].forEach(l => {
+      l.unbindTooltip();
+      if (mode !== 'quiz') {
+        l.bindTooltip(`${item.id}. ${item.n}`, { permanent: show, direction: 'top', className: 'lbl-tip', offset: [0, -6] });
+      }
+    });
+  });
+}
+
+function toggleBasemap() {
+  if (document.getElementById('chk-basemap').checked) {
+    map.removeLayer(tileHistoricalTerrain); tileModern.addTo(map);
+  } else {
+    map.removeLayer(tileModern); tileHistoricalTerrain.addTo(map);
+  }
+}
+
+function setView(v) {
+  currentView = v;
+  ['atlas', 'vector', 'split'].forEach(k => document.getElementById('v-' + k).classList.toggle('active', k === v));
+  const mapEl = document.getElementById('map');
+  const atlasEl = document.getElementById('atlas-wrap');
+  const vecCtrl = document.getElementById('vector-controls');
+  const lblBase = document.getElementById('lbl-basemap');
+
+  if (v === 'atlas') {
+    mapEl.style.display = 'none'; atlasEl.style.display = 'flex'; atlasEl.style.borderLeft = 'none';
+    vecCtrl.style.display = 'none'; lblBase.style.display = 'none';
+  } else if (v === 'vector') {
+    mapEl.style.display = 'block'; atlasEl.style.display = 'none';
+    vecCtrl.style.display = 'flex'; lblBase.style.display = 'flex';
+  } else {
+    mapEl.style.display = 'block'; atlasEl.style.display = 'flex'; atlasEl.style.borderLeft = '2px solid #94a3b8';
+    vecCtrl.style.display = 'flex'; lblBase.style.display = 'flex';
+  }
+
+  setTimeout(() => {
+    if (v !== 'atlas') {
+      map.invalidateSize();
+      if (!vectorInitialized) { vectorInitialized = true; loadBorders('1300'); }
+    }
+    if (v !== 'vector') {
+      if (!atlasInitialized) {
+        atlasInitialized = true;
+        showAtlasImageSrc(ATLAS_URL, "Европа в XIV–XV вв. (1400 г.)");
+      } else {
+        atlasMap.invalidateSize();
+      }
+    }
+  }, 50);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('m-study').classList.toggle('active', m === 'study');
+  document.getElementById('m-quiz').classList.toggle('active', m === 'quiz');
+  document.getElementById('quiz-box').style.display = m === 'quiz' ? 'block' : 'none';
+  updateBorderTooltips();
+  if (m === 'quiz') {
+    if (editMode) toggleEditDots();
+    cancelCalibration();
+    map.closePopup(); atlasMap.closePopup();
+    document.getElementById('chk-labels').checked = false;
+    toggleLabels();
+    renderList([]);
+    startQuiz();
+  } else {
+    toggleLabels();
+    renderList(getFiltered());
+  }
+}
+
+function startQuiz() {
+  const pool = getFiltered();
+  quizQueue = [...pool].sort(() => Math.random() - 0.5);
+  correctCount = 0; wrongCount = 0;
+  document.getElementById('quiz-feedback').textContent = '';
+  nextQuestion();
+}
+
+function nextQuestion() {
+  attemptsOnCurrent = 0;
+  if (quizQueue.length === 0) {
+    currentTarget = null;
+    document.getElementById('quiz-target').textContent = 'Тест завершён!';
+    document.getElementById('q-progress').textContent = 'Готово';
+    return;
+  }
+  currentTarget = quizQueue.shift();
+  document.getElementById('q-progress').textContent = `Осталось: ${quizQueue.length + 1}`;
+  document.getElementById('q-score').textContent = `Верно: ${correctCount} | Ошибок: ${wrongCount}`;
+  document.getElementById('quiz-target').textContent = `Найди: ${currentTarget.n} (${TYPES_RU[currentTarget.t]})`;
+  document.getElementById('quiz-feedback').textContent = '';
+}
+
+function handleQuizClick(clicked) {
+  if (!currentTarget) return;
+  const fb = document.getElementById('quiz-feedback');
+  if (clicked.id === currentTarget.id) {
+    correctCount++;
+    fb.style.color = '#16a34a';
+    fb.textContent = `Верно! Это ${clicked.id}. ${clicked.n}`;
+    flashBoth(clicked.id, 'ok');
+    setTimeout(nextQuestion, 850);
+  } else {
+    if (attemptsOnCurrent === 0) wrongCount++;
+    attemptsOnCurrent++;
+    fb.style.color = '#dc2626';
+    fb.textContent = `Не то — ты нажал на: ${clicked.n}. Попробуй ещё!`;
+    flashBoth(clicked.id, 'err');
+    document.getElementById('q-score').textContent = `Верно: ${correctCount} | Ошибок: ${wrongCount}`;
+  }
+}
+
+function flashBoth(id, kind) {
+  const hex = kind === 'ok' ? '#16a34a' : (kind === 'err' ? '#dc2626' : '#f59e0b');
+  const cls = kind === 'ok' ? 'flash-ok' : (kind === 'err' ? 'flash-err' : 'flash-hint');
+
+  const l = layers[id];
+  if (l && l.setStyle) {
+    const isRiv = !l.options.radius;
+    const orig = l.options.fillColor || l.options.color;
+    l.setStyle({ fillColor: hex, color: hex });
+    setTimeout(() => l.setStyle(isRiv ? { color: COLORS.river } : { fillColor: orig, color: '#fff' }), 650);
+  }
+
+  const al = atlasLayers[id];
+  if (al) {
+    if (al.setStyle) {
+      al.setStyle({ color: hex });
+      setTimeout(() => al.setStyle({ color: COLORS.river }), 650);
+    } else {
+      const el = document.getElementById('adot-' + id);
+      if (el) {
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 650);
+      }
+    }
+  }
+}
+
+function showHint() {
+  if (!currentTarget) return;
+  const fb = document.getElementById('quiz-feedback');
+  fb.style.color = '#1d4ed8';
+  if (currentTarget.req) {
+    fb.textContent = `Подсказка (${REGS_RU[currentTarget.r]}): ${currentTarget.d}`;
+  } else {
+    fb.textContent = `Подсказка: регион «${REGS_RU[currentTarget.r]}» (для этого пункта историческая справка на зачёте не нужна).`;
+  }
+}
+
+function revealTarget() {
+  if (!currentTarget) return;
+  if (currentView !== 'atlas') {
+    const l = layers[currentTarget.id];
+    if (currentTarget.t === 'river') map.fitBounds(l.getBounds(), { padding: [40,40], maxZoom: 6 });
+    else map.setView(currentTarget.c, 6);
+  }
+  if (currentView !== 'vector') {
+    const al = atlasLayers[currentTarget.id];
+    if (currentTarget.t === 'river') atlasMap.fitBounds(al.getBounds(), { padding: [40,40], maxZoom: 2 });
+    else atlasMap.setView(getAtlasPoint(currentTarget), Math.max(atlasMap.getZoom(), 1));
+  }
+  flashBoth(currentTarget.id, 'hint');
+  if (attemptsOnCurrent === 0) { wrongCount++; attemptsOnCurrent++; }
+  document.getElementById('quiz-feedback').style.color = '#d97706';
+  document.getElementById('quiz-feedback').textContent = `Показано: ${currentTarget.n}`;
+}
+
+function boot() {
+  let baked = { anchors: null, overrides: {} };
+  try { baked = JSON.parse(document.getElementById('baked-state').textContent); } catch {}
+  DEFAULT_COEFFS = fitLeastSquares6(baked.anchors || DEFAULT_ANCHORS);
+  if (baked.overrides) customOverrides = Object.assign({}, baked.overrides);
+  try {
+    const s1 = localStorage.getItem(CALIB_KEY);
+    if (s1) userCalibData = JSON.parse(s1);
+    const s2 = localStorage.getItem(OVERRIDE_KEY);
+    if (s2) customOverrides = Object.assign(customOverrides, JSON.parse(s2));
+  } catch {}
+
+  map = L.map('map').setView([47.0, 14.0], 4);
+  tileHistoricalTerrain = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Рельеф и границы', maxNativeZoom: 13, maxZoom: 16
+  }).addTo(map);
+  tileModern = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Современная карта', maxZoom: 18
+  });
+  map.createPane('bordersPane');
+  map.getPane('bordersPane').style.zIndex = 300;
+  borderRenderer = L.canvas({ pane: 'bordersPane', padding: 0.5 });
+
+  atlasMap = L.map('atlas-map', { crs: L.CRS.Simple, minZoom: -2, maxZoom: 4, zoomSnap: 0.25 });
+  atlasMap.on('click', (e) => {
+    if (!calibrating) return;
+    calibClicks.push({ x: e.latlng.lng, y: e.latlng.lat });
+    const m = L.circleMarker(e.latlng, { radius: 7, fillColor: '#f59e0b', color: '#000', weight: 2, fillOpacity: 1 }).addTo(atlasMap);
+    calibMarkers.push(m);
+    if (calibClicks.length < CALIB_POINTS.length) updateCalibPrompt();
+    else finishCalibration();
+  });
+
+  initLayers();
+  applyFilters();
+  setView('atlas');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  boot();
+});
+</script>
+</body>
+</html>
